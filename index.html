@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kavach Fraud Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a bank's fraud-operations console, dense and exact, shown to a professor and a class
+   IDEA the risk desk's screen: an oxford-blue command band on top, a ruled case ledger beneath, every score explained
+   PICTURE the live alert ledger (monitor), the five-agent route with the score meter (simulator), signal dumbbells (model)
+   COLOUR white ground, oxford blue #0b1f4b band, magenta #e0115f for hold/fraud, amber for verify, blue #3d5a99 for genuine flow; night #070f26
+   TYPE Red Hat Display 700/800 for titles and figures, Red Hat Text for everything else
+   LAYOUT band with title + figures across the top; two columns below (ledger left, charts right); one column under 900px; tables stack on phones */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#101a33,#e6ebf7);--muted:light-dark(#566178,#9aa6c4);
+--panel:light-dark(#ffffff,#0d1834);--edge:light-dark(#d8dde9,#233259);--soft:light-dark(#f4f6fb,#101d3f);
+--band:#0b1f4b;--band2:#132c66;--onband:#ffffff;--onband2:#b9c6e6;
+--mag:light-dark(#e0115f,#ff3d84);--magt:light-dark(#fde7ef,#3a0f24);
+--amb:light-dark(#9a6a00,#e9ad2f);--ambf:light-dark(#c98a00,#d49512);--ambt:light-dark(#fff3d6,#33270a);
+--blu:light-dark(#3d5a99,#6b8ae6);--blut:light-dark(#e8eefb,#152a5c);
+--ok:light-dark(#2f6b4f,#7cc7a0);--okt:light-dark(#e6f3ec,#0f2a1f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.fig-n{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em}
+h1{font-size:clamp(28px,3.6vw,44px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+h2{font-size:22px;line-height:1.15;margin:0 0 4px;font-weight:700;text-wrap:balance}
+h3{font-size:17px;margin:0 0 6px;font-weight:700}
+p{margin:0 0 10px}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+.wrap{max-width:1280px;margin:0 auto;padding-inline:max(4vw,16px)}
+header.band{background:var(--band);color:var(--onband)}
+.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:14px 0}
+.brand{display:flex;align-items:center;gap:10px;font:800 20px "Red Hat Display",sans-serif;letter-spacing:-.01em}
+.brand svg{width:28px;height:28px}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;margin-left:auto}
+nav.tabs a{color:var(--onband2);text-decoration:none;font-weight:600;padding:12px 14px;border-radius:10px 10px 0 0;white-space:nowrap;min-height:44px;display:flex;align-items:center}
+nav.tabs a:hover{color:#fff}
+nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.hero{padding-block:26px 28px}
+.hero p{color:var(--onband2);max-width:70ch;margin-top:10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:1px;background:#2a4686;border:1px solid #2a4686;border-radius:12px;overflow:hidden;margin-top:20px}
+.kpi{background:var(--band2);padding:12px 14px}
+.kpi b{display:block;font:700 clamp(22px,2.4vw,30px)/1.1 "Red Hat Display",sans-serif;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--onband2)}
+.kpi.hot b{color:#ff8db5}.kpi.warm b{color:#ffd27a}
+main{padding-block:24px 48px}
+.view[hidden]{display:none}
+.grid2{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:22px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:16px}
+.panel+.panel{margin-top:18px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+button,.btn{font:600 15px "Red Hat Text",sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--edge);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--blu)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+button.primary{background:var(--band);color:#fff;border-color:var(--band)}
+button.primary:hover{background:#163a86}
+button.chip{min-height:38px;padding:0 12px;font-size:14px;border-radius:99px}
+button.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button[hidden]{display:none}
+input,select{font:16px "Red Hat Text",sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--edge);border-radius:10px;background:var(--panel);color:var(--ink);width:100%}
+label{font-size:14px;font-weight:600;display:block;margin-bottom:4px}
+.check{display:flex;gap:10px;align-items:center;font-weight:500;font-size:15px;min-height:40px;margin:0}
+.check input{width:20px;min-height:20px;height:20px;accent-color:var(--band)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:13px;padding:8px 8px;border-bottom:1px solid var(--edge);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--edge);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--soft)}
+.nw{white-space:nowrap}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.tag::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.t-allow{background:var(--okt);color:var(--ok)}
+.t-verify{background:var(--ambt);color:var(--amb)}
+.t-review{background:var(--magt);color:var(--mag)}
+.lbl-f{color:var(--mag);font-weight:600}
+.reasons{color:var(--muted);font-size:13px}
+.score{font:700 15px "Red Hat Display",sans-serif}
+.feed{list-style:none;margin:0;padding:0;font-size:14px}
+.feed li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--edge)}
+.feed li:last-child{border:0}
+.dot{width:10px;height:10px;border-radius:50%}
+.d-allow{background:var(--blu)}.d-verify{background:var(--ambf)}.d-review{background:var(--mag)}
+.rows .r{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:14px;margin:7px 0}
+.rows .track{height:12px;background:var(--soft);border-radius:4px;overflow:hidden}
+.rows .fill{height:100%;background:var(--mag);border-radius:0 4px 4px 0}
+.rows .v{text-align:right;font-variant-numeric:tabular-nums}
+.mix{display:flex;height:16px;border-radius:4px;overflow:hidden;gap:2px;margin:10px 0 8px}
+.mix div{height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.fig{position:relative;min-height:220px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font:12px "Red Hat Text",sans-serif;fill:var(--muted)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-110%);opacity:0}
+/* simulator */
+.sim{display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);gap:24px;align-items:start}
+.phone{background:var(--panel);border:1px solid var(--edge);border-radius:26px;padding:18px;box-shadow:0 1px 0 var(--edge)}
+.phone .ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.phone .ph b{font:700 18px "Red Hat Display",sans-serif}
+.fld{margin-bottom:12px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.amt input{font:700 26px "Red Hat Display",sans-serif;min-height:56px}
+.prof{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.prof b{font-weight:600}
+fieldset{border:1px solid var(--edge);border-radius:12px;padding:8px 12px;margin:0 0 14px}
+legend{font-size:14px;font-weight:600;padding:0 6px}
+.err{color:var(--mag);font-size:14px;min-height:0}
+.paybtn{width:100%;min-height:54px;font-size:17px}
+.route{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;position:relative}
+.route::before{content:"";position:absolute;left:6%;right:6%;top:21px;height:3px;background:var(--edge)}
+.route li{position:relative;text-align:center;font-size:13px}
+.route .st{width:44px;height:44px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:3px solid var(--edge);font:700 16px "Red Hat Display",sans-serif;color:var(--muted);position:relative;transition:border-color .3s,background .3s}
+.route li.work .st{border-color:var(--blu);color:var(--blu)}
+.route li.done .st{background:var(--band);border-color:var(--band);color:#fff}
+.route b{display:block;font-size:14px}
+.meter{position:relative;height:18px;border-radius:5px;display:flex;gap:2px;overflow:visible;margin:14px 0 26px}
+.meter div{height:100%}
+.meter .pin{position:absolute;top:-6px;width:4px;height:30px;background:var(--ink);border-radius:2px;transform:translateX(-50%);transition:left .6s ease}
+.meter .ticks{position:absolute;top:22px;left:0;right:0;font-size:12px;color:var(--muted)}
+.meter .ticks span{position:absolute;transform:translateX(-50%)}
+.verdict{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.big{font:800 clamp(56px,8vw,84px)/0.9 "Red Hat Display",sans-serif;letter-spacing:-.03em}
+.big small{font-size:22px;color:var(--muted);font-weight:700}
+.act{font:800 24px/1.1 "Red Hat Display",sans-serif}
+.agents{display:grid;gap:10px;margin-top:6px}
+.agent{border:1px solid var(--edge);border-radius:12px;padding:12px 14px;background:var(--panel)}
+.agent[hidden]{display:none}
+.agent h3{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.agent h3 span{font:500 13px "Red Hat Text",sans-serif;color:var(--muted)}
+.agent ul{margin:4px 0 0;padding-left:18px}
+.agent li{margin:3px 0}
+.ledger .r{display:grid;grid-template-columns:minmax(0,1fr) 5.5em 3.6em;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--edge);font-size:14px}
+.ledger .r:last-child{border:0}
+.ledger .w{height:10px;border-radius:3px}
+.src{font-size:12px;color:var(--muted)}
+pre.report{white-space:pre-wrap;font:13.5px/1.5 ui-monospace,Consolas,monospace;background:var(--soft);border-radius:12px;padding:14px;max-height:460px;overflow:auto;margin:0}
+.ai{border-left:3px solid var(--blu);padding:6px 12px;margin-top:10px;white-space:pre-wrap;font-size:15px}
+.ai[hidden]{display:none}
+dialog{border:0;padding:0;width:min(860px,100vw);max-width:100vw;max-height:100dvh;height:100dvh;margin:0 0 0 auto;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(4,10,30,.55)}
+.dlg{padding:18px max(3vw,16px) 40px}
+.dlg .bar{position:sticky;top:0;background:var(--bg);padding-block:8px;z-index:2;border-bottom:1px solid var(--edge)}
+.note{font-size:14px;color:var(--muted);border-top:1px solid var(--edge);padding-top:10px;margin-top:14px}
+.callout{border:1px solid var(--mag);background:var(--magt);border-radius:12px;padding:12px 14px;font-size:15px}
+.dumb .r{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:12px;align-items:center;margin:10px 0;font-size:14px}
+.dumb .tr{position:relative;height:22px}
+.dumb .tr::before{content:"";position:absolute;left:0;right:0;top:10px;height:2px;background:var(--soft)}
+.dumb .ln{position:absolute;top:10px;height:2px;background:var(--muted)}
+.dumb .pt{position:absolute;top:4px;width:14px;height:14px;border-radius:50%;transform:translateX(-50%);border:2px solid var(--panel)}
+.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+footer{border-top:1px solid var(--edge);padding-block:18px 30px;font-size:14px;color:var(--muted)}
+@media(max-width:1000px){.grid2,.sim{grid-template-columns:minmax(0,1fr)}.cols3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.route{grid-template-columns:minmax(0,1fr);gap:6px}.route::before{left:21px;right:auto;top:8px;bottom:8px;width:3px;height:auto}.route li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;text-align:left;align-items:center}.route .st{margin:0}
+ nav.tabs{margin-left:0;width:100%}.verdict{grid-template-columns:minmax(0,1fr)}.rows .r{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 3em}.dumb .r{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--edge)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--muted);text-align:left}.two{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+ <div class="wrap top">
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5 13.2 12 15 7-1.8 12-7.5 12-15V7z" fill="#e0115f"/><path d="M16 5.2 7 9v6.2c0 5.8 3.8 10.3 9 11.8z" fill="#ff6a9c"/><path d="m11 16 3.6 3.6L21.5 12" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Kavach</div>
+  <nav class="tabs" aria-label="Views">
+   <a href="#monitor" data-v="monitor">Live monitor</a>
+   <a href="#simulate" data-v="simulate">Payment simulator</a>
+   <a href="#model" data-v="model">Model and data</a>
+  </nav>
+  <button id="install" class="chip" hidden>Install app</button>
+ </div>
+ <div class="wrap hero" id="hero"></div>
+</header>
+
+<main class="wrap">
+ <!-- MONITOR -->
+ <section class="view" id="v-monitor">
+  <div class="grid2">
+   <div>
+    <div class="panel">
+     <div class="bar">
+      <button class="primary" id="play">Play live feed</button>
+      <select id="speed" aria-label="Feed speed" style="width:auto"><option value="3">Slow</option><option value="10" selected>Normal</option><option value="35">Fast</option></select>
+      <button id="reset">Reset</button>
+      <button id="csv">Export alerts (.csv)</button>
+     </div>
+     <div class="bar" role="group" aria-label="Filter alerts">
+      <button class="chip" data-f="all" aria-pressed="true">All alerts</button>
+      <button class="chip" data-f="review" aria-pressed="false">Held for review</button>
+      <button class="chip" data-f="verify" aria-pressed="false">Verification</button>
+      <button class="chip" data-f="missed" aria-pressed="false">Missed fraud</button>
+      <button class="chip" data-f="sim" aria-pressed="false">From simulator</button>
+      <input id="q" type="search" placeholder="Search account or amount" style="flex:1 1 14em;width:auto" aria-label="Search alerts">
+     </div>
+     <h2 id="tblTitle">Suspicious transactions</h2>
+     <p class="small muted">Newest first. Select a row to open the case with each agent's findings and the incident report. The last column is PaySim's ground-truth label, shown so you can judge the system.</p>
+     <div class="scroll"><table class="stack" id="alerts"><thead><tr><th>Time</th><th>Type</th><th class="n">Amount</th><th>Sender → beneficiary</th><th class="n">Risk</th><th>Action</th><th>Why flagged</th><th>Actual</th></tr></thead><tbody></tbody></table></div>
+     <p id="empty" class="muted" hidden>No alerts match this filter yet. Play the feed or clear the search.</p>
+     <div class="bar" style="margin-top:12px"><button id="more" hidden>Show 25 more</button></div>
+    </div>
+   </div>
+   <div>
+    <div class="panel">
+     <h3>Latest payments screened</h3>
+     <ul class="feed" id="feed"></ul>
+    </div>
+    <div class="panel">
+     <h3>What the agents decided</h3>
+     <div class="mix" id="mix"></div>
+     <div class="legend" id="mixLeg"></div>
+    </div>
+    <div class="panel">
+     <h3>Why payments were flagged</h3>
+     <p class="small muted">Share of alerts in which each signal fired.</p>
+     <div class="rows" id="why"></div>
+    </div>
+    <div class="panel">
+     <h3>Alerts cluster at night</h3>
+     <p class="small muted">Share of screened payments and of alerts by hour of day.</p>
+     <div class="fig" id="hourFig"><svg></svg><div class="tip"></div></div>
+     <div class="legend"><span><i style="background:var(--blu)"></i>All screened payments</span><span><i style="background:var(--mag)"></i>Alerts</span></div>
+    </div>
+   </div>
+  </div>
+ </section>
+
+ <!-- SIMULATOR -->
+ <section class="view" id="v-simulate" hidden>
+  <div class="bar" role="group" aria-label="Scenarios"><span class="small muted" style="margin-right:4px">Try a scenario:</span><span id="presets" style="display:contents"></span></div>
+  <div class="sim">
+   <form class="phone" id="pay" novalidate>
+    <div class="ph"><b>Send money</b><span class="small muted" id="bal"></span></div>
+    <div class="fld"><label for="cust">Paying from</label><select id="cust"></select></div>
+    <div class="prof" id="prof"></div>
+    <div class="two">
+     <div class="fld"><label for="ptype">Payment type</label><select id="ptype"><option value="TRANSFER">UPI / IMPS transfer</option><option value="CASH_OUT">Cash withdrawal at agent</option><option value="PAYMENT">Merchant payment</option></select></div>
+     <div class="fld"><label for="ptime">Time</label><input id="ptime" type="time" value="10:30"></div>
+    </div>
+    <div class="fld"><label for="payee">To</label><select id="payee"></select></div>
+    <div class="fld" id="newWrap" hidden><label for="newPayee">New beneficiary UPI ID</label><input id="newPayee" placeholder="name@bank" value="quickloan.help@okpay"></div>
+    <div class="fld amt"><label for="amount">Amount (₹)</label><input id="amount" inputmode="decimal" value="22000"></div>
+    <fieldset><legend>Session signals</legend>
+     <label class="check"><input type="checkbox" id="c_dev">Login from a new device</label>
+     <label class="check"><input type="checkbox" id="c_city">Login from a new city</label>
+     <label class="check"><input type="checkbox" id="c_cred">Password or SIM changed in last 24 h</label>
+     <label class="check" id="ghostWrap"><input type="checkbox" id="c_ghost">Beneficiary account newly opened, no activity</label>
+    </fieldset>
+    <p class="err" id="perr" role="alert"></p>
+    <button class="primary paybtn" id="paybtn" type="submit">Pay</button>
+    <p class="small muted" style="margin:10px 0 0">Customers and payees are sample profiles. Each payment moves the clock forward 2 minutes, so repeated payments build up speed signals.</p>
+   </form>
+   <div>
+    <div class="panel">
+     <ol class="route" id="route">
+      <li data-i="0"><div class="st">1</div><div><b>Monitoring</b><span class="muted">amount, type, frequency</span></div></li>
+      <li data-i="1"><div class="st">2</div><div><b>Behaviour</b><span class="muted">deviation from normal</span></div></li>
+      <li data-i="2"><div class="st">3</div><div><b>Investigation</b><span class="muted">explains the risk</span></div></li>
+      <li data-i="3"><div class="st">4</div><div><b>Decision</b><span class="muted">recommends action</span></div></li>
+      <li data-i="4"><div class="st">5</div><div><b>Reporting</b><span class="muted">incident report</span></div></li>
+     </ol>
+    </div>
+    <div class="panel" id="simOut"></div>
+   </div>
+  </div>
+ </section>
+
+ <!-- MODEL -->
+ <section class="view" id="v-model" hidden>
+  <div class="grid2">
+   <div>
+    <div class="panel">
+     <h2>Two signals separate fraud from genuine payments</h2>
+     <p class="small muted">Share of fraudulent and genuine TRANSFER and CASH_OUT payments in which each signal is present, across all 2.77 million such payments.</p>
+     <div class="dumb" id="dumb"></div>
+     <div class="legend"><span><i style="background:var(--mag)"></i>Fraud</span><span><i style="background:var(--blu)"></i>Genuine</span></div>
+    </div>
+    <div class="panel">
+     <h2>Fraud runs around the clock, people sleep</h2>
+     <p class="small muted">Share of each group's payments by hour of the simulated day, all 6.36 million records.</p>
+     <div class="fig" id="hourFig2"><svg></svg><div class="tip"></div></div>
+     <div class="legend"><span><i style="background:var(--blu)"></i>Genuine</span><span><i style="background:var(--mag)"></i>Fraud</span></div>
+    </div>
+    <div class="panel">
+     <h2>How the score is built</h2>
+     <p class="small">A logistic regression on six yes/no signals, trained on hours 1–500 and tested on hours 501–743 (time split, so the test is on later, unseen data). Points are the model's log-odds × 10; a payment's risk score is its fraud probability × 100. Behaviour and session signals in the simulator use set weights, because PaySim has no device, location or history data.</p>
+     <div class="scroll"><table id="wt"><thead><tr><th>Signal</th><th>Definition</th><th class="n">Points</th><th class="n">Fraud rate when present</th></tr></thead><tbody></tbody></table></div>
+    </div>
+   </div>
+   <div>
+    <div class="panel">
+     <h3>Test-set results by threshold</h3>
+     <div class="scroll"><table id="thr"><thead><tr><th class="n">Flag at</th><th class="n">Caught</th><th class="n">Missed</th><th class="n">False alarms</th><th class="n">Precision</th><th class="n">Recall</th></tr></thead><tbody></tbody></table></div>
+     <p class="small muted" style="margin-top:8px">Kavach sends 10–49 to verification and holds 50 and above for review.</p>
+    </div>
+    <div class="panel callout" id="honest"></div>
+    <div class="panel">
+     <h3>Where the fraud is</h3>
+     <div class="scroll"><table id="types"><thead><tr><th>Type</th><th class="n">Payments</th><th class="n">Frauds</th><th class="n">Median ₹</th></tr></thead><tbody></tbody></table></div>
+     <p class="small muted" style="margin-top:8px">PaySim's own rule flagged only 16 of 8,213 frauds.</p>
+    </div>
+    <div class="panel">
+     <h3>Data used</h3>
+     <p class="small">PaySim synthetic mobile-money log (Kaggle, ealaxi/paysim1): 6,362,620 transactions over 743 simulated hours. Amounts are shown in ₹ for illustration. The live monitor replays a sample of 2,520 records with fraud over-sampled (220 frauds, about 9%) so alerts appear often; the real fraud rate is 0.13%.</p>
+     <p class="small">RBI payment-system statistics give scale context only; they hold no transaction-level data.</p>
+    </div>
+   </div>
+  </div>
+ </section>
+</main>
+<footer class="wrap">Kavach is a teaching prototype for a FinTech group activity, built on PaySim synthetic data. It is not a production fraud system.</footer>
+
+<dialog id="case" aria-label="Case details"><div class="dlg" id="caseBody"></div></dialog>
+
+<script>
+{
+const S={"total":{"n":6362620,"fraud":8213,"fraud_amt":12056415427.84,"amt":1144392944759.77,"flagged_builtin":16,"steps":743},"bytype":[{"type":"CASH_IN","n":1399284,"fraud":0,"median_amt":143427.71000000002,"amt":236367391912.46},{"type":"CASH_OUT","n":2237500,"fraud":4116,"median_amt":147072.185,"amt":394412995224.49},{"type":"DEBIT","n":41432,"fraud":0,"median_amt":3048.99,"amt":227199221.28},{"type":"PAYMENT","n":2151495,"fraud":0,"median_amt":9482.19,"amt":28093371138.37},{"type":"TRANSFER","n":532909,"fraud":4097,"median_amt":486308.39,"amt":485291987263.17}],"hourly":{"legit":[71287,26753,8646,1681,967,1275,3062,8660,26547,283177,425354,445668,483079,468128,439300,416345,441267,439588,580166,647472,553388,247459,194204,140934],"fraud":[300,358,372,326,274,366,358,328,368,341,375,324,339,346,353,341,345,353,343,342,340,347,351,323]},"amtHist":{"edges":[0.0,0.5,1.0,1.5,2.0,2.5,3.0,3.5,4.0,4.5,5.0,5.5,6.0,6.5,7.0,7.5,8.0],"legit":[16,47,176,539,1674,5285,16806,54010,176422,579428,1271712,528280,108016,14422,5066,297],"fraud":[16,0,0,2,20,20,62,158,437,992,1798,2002,1585,834,287,0]},"chains":{"n":4272,"transfers":4097},"cols":["step","type","amount","orig","oldOrig","newOrig","dest","oldDest","newDest","destPrior","isFraud"],"model":{"full":{"cols":["transfer","drain","night","ghost","newben","large"],"coef":[-0.8435666608066411,8.962812518375294,3.001701494610955,4.3099861776816955,0.532110849661072,2.7597573053830846],"b":-10.122862230490655,"auc":0.9989695694575095,"ap":0.9865010074034524,"th":[{"th":0.1,"tp":2593,"fp":203,"fn":59,"tn":121775,"prec":0.927,"rec":0.978},{"th":0.3,"tp":2223,"fp":44,"fn":429,"tn":121934,"prec":0.981,"rec":0.838},{"th":0.5,"tp":2099,"fp":3,"fn":553,"tn":121975,"prec":0.999,"rec":0.791},{"th":0.7,"tp":2099,"fp":2,"fn":553,"tn":121976,"prec":0.999,"rec":0.791}]},"no_drain":{"cols":["transfer","night","ghost","newben","large"],"coef":[-1.429389589711811,4.074773996262132,7.215952484359159,1.6613903086463981,2.95803967985661],"b":-8.185218548666084,"auc":0.9109661434261556,"ap":0.714494912596102,"th":[{"th":0.1,"tp":1548,"fp":26,"fn":1104,"tn":121952,"prec":0.983,"rec":0.584},{"th":0.3,"tp":1391,"fp":0,"fn":1261,"tn":121978,"prec":1.0,"rec":0.525},{"th":0.5,"tp":910,"fp":0,"fn":1742,"tn":121978,"prec":1.0,"rec":0.343},{"th":0.7,"tp":845,"fp":0,"fn":1807,"tn":121978,"prec":1.0,"rec":0.319}]},"lift":[{"sig":"transfer","share_fraud":0.4988432972117375,"share_legit":0.19144622611863893,"fraud_rate_when_on":0.007687991758442811},{"sig":"drain","share_fraud":0.976257153293559,"share_legit":0.0014542776834084185,"fraud_rate_when_on":0.6662235147486498},{"sig":"night","share_fraud":0.32655546085474246,"share_legit":0.010436985644755115,"fraud_rate_when_on":0.08511313509568087},{"sig":"ghost","share_fraud":0.49628637525873615,"share_legit":0.0006176245277308345,"fraud_rate_when_on":0.7049463853337945},{"sig":"newben","share_fraud":0.6299768659442347,"share_legit":0.13984851183623465,"fraud_rate_when_on":0.013217085650495704},{"sig":"large","share_fraud":0.47047363935224645,"share_legit":0.11238775235356216,"fraud_rate_when_on":0.012293947521643266}],"test":{"n":124630,"fraud":2652,"train_n":2645779,"train_fraud":5561}}};
+const M=S.model.full;
+const W=Object.fromEntries(M.cols.map((c,i)=>[c,M.coef[i]]));
+const LIFT=Object.fromEntries(S.model.lift.map(l=>[l.sig,l]));
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr=v=>'₹'+Number(v).toLocaleString('en-IN',{maximumFractionDigits:0});
+const pct=(v,d=1)=>(v*100).toFixed(d)+'%';
+const sig=x=>1/(1+Math.exp(-x));
+const big=v=>v>=1e7?'₹'+(v/1e7).toFixed(1)+' cr':v>=1e5?'₹'+(v/1e5).toFixed(1)+' lakh':inr(v);
+const pad=n=>String(n).padStart(2,'0');
+const TYPE={TRANSFER:'Transfer',CASH_OUT:'Cash-out',PAYMENT:'Payment',CASH_IN:'Cash-in',DEBIT:'Debit'};
+const ACT={allow:'Allow',verify:'Additional verification',review:'Manual review'};
+const SIGN={
+ transfer:{l:'Transfer type',d:'TRANSFER rather than CASH_OUT'},
+ drain:{l:'Empties the account',d:'Amount equals the sender\'s whole balance'},
+ night:{l:'Night-time',d:'Between 00:00 and 08:00'},
+ ghost:{l:'Beneficiary shows no credit',d:'Receiving account had zero balance before and after, a mule or newly opened account'},
+ newben:{l:'First-time beneficiary',d:'Receiving account has never been paid before'},
+ large:{l:'Large amount',d:'₹5 lakh or more'},
+ amt10:{l:'Far above usual amount'},amt5:{l:'Well above usual amount'},amt2:{l:'Above usual amount'},
+ velo:{l:'Rapid payments'},off:{l:'Outside usual hours'},
+ dev:{l:'New device'},city:{l:'New city'},cred:{l:'Credentials changed'}
+};
+const BW={amt10:3.5,amt5:2.0,amt2:0.8,velo:1.5,off:0.7,dev:1.6,city:1.0,cred:2.2};
+
+/* ---------- core assessment: the five agents ---------- */
+function assess(t){
+ const sg=[];const add=(k,w,src,detail)=>sg.push({k,w,src,label:SIGN[k].l,detail});
+ const tc=t.type==='TRANSFER'||t.type==='CASH_OUT';
+ const f={transfer:t.type==='TRANSFER',drain:t.oldOrig>0&&Math.abs(t.amount-t.oldOrig)<=0.01*t.oldOrig,night:t.hour<8,ghost:tc&&t.ghost,newben:t.destPrior===0,large:t.amount>=500000};
+ let logit=tc?M.b:-12;
+ if(tc){for(const k of M.cols){if(f[k]){logit+=W[k];add(k,W[k],'model',SIGN[k].d)}}}
+ const b=t.beh;
+ if(b){
+  const x=t.amount/b.usual;
+  if(x>=10)add('amt10',BW.amt10,'behaviour',`${x.toFixed(0)}× this customer's usual ${inr(b.usual)}`);
+  else if(x>=5)add('amt5',BW.amt5,'behaviour',`${x.toFixed(1)}× usual ${inr(b.usual)}`);
+  else if(x>=2)add('amt2',BW.amt2,'behaviour',`${x.toFixed(1)}× usual ${inr(b.usual)}`);
+  if(b.recent>=3)add('velo',BW.velo,'behaviour',`${b.recent} payments in the last 60 minutes`);
+  if(!f.night&&(t.hour<b.h0||t.hour>=b.h1))add('off',BW.off,'behaviour',`Usually pays between ${pad(b.h0)}:00 and ${pad(b.h1%24)}:00`);
+  if(b.dev)add('dev',BW.dev,'session','Login from a device not seen before');
+  if(b.city)add('city',BW.city,'session','Login from a new city');
+  if(b.cred)add('cred',BW.cred,'session','Password or SIM changed in the last 24 hours');
+  for(const s of sg)logit+=(s.src!=='model'?s.w:0);
+ }
+ const p=sig(logit);let dec=p>=0.5?'review':p>=0.1?'verify':'allow';const pol=[];
+ if(b){
+  if(f.newben&&t.amount>=200000)pol.push('First payment of ₹2 lakh or more to a new beneficiary needs verification');
+  if(b.cred&&b.dev)pol.push('New device after a credential change needs verification');
+  if(b.recentNew>=3)pol.push('Three or more payments to new beneficiaries within 15 minutes need verification');
+  if(pol.length&&dec==='allow')dec='verify';
+ }
+ sg.sort((a,c)=>c.w-a.w);
+ const has=k=>sg.some(s=>s.k===k);
+ let typ='No fraud pattern';
+ if(f.drain&&(f.ghost||f.newben)&&t.type==='TRANSFER')typ='Account takeover: balance swept to a mule account';
+ else if(f.drain&&t.type==='CASH_OUT')typ='Cash-out of a possibly compromised account';
+ else if(has('cred')&&has('dev'))typ='Possible account takeover: new device after credential change';
+ else if(has('velo'))typ='Rapid-fire payments: testing or splitting funds';
+ else if(f.large&&f.newben)typ='High-value first payment to a new beneficiary';
+ else if(p>=0.1||pol.length)typ='Unusual payment pattern';
+ return {t,f,sg,logit,p,score:Math.round(p*100),dec,pol,typ,tc};
+}
+function scoreTxt(a){return a.p<0.01&&a.p>0?'<1':String(a.score)}
+function when(t){return t.day?`Day ${t.day}, ${pad(t.hour)}:${pad(t.min||0)}`:`Today ${pad(t.hour)}:${pad(t.min||0)}`}
+
+function agentNotes(a){
+ const t=a.t,f=a.f,out=[];
+ // 1 monitoring
+ const m=[`${TYPE[t.type]} of ${inr(t.amount)} at ${when(t)}.`,`Sender ${t.origName||t.orig}: balance ${inr(t.oldOrig)} → ${inr(t.newOrig)}.`,
+  t.destPrior===0?`Beneficiary ${t.destName||t.dest} has never received a payment before.`:`Beneficiary ${t.destName||t.dest} has received ${t.destPrior} earlier payment${t.destPrior===1?'':'s'}.`];
+ if(!a.tc)m.push(`No fraud appears among the ${S.bytype.find(x=>x.type===t.type)?.n.toLocaleString('en-IN')||'many'} ${TYPE[t.type].toLowerCase()} records in PaySim, so the fraud model is not applied to this type.`);
+ if(t.beh)m.push(`${t.beh.recent} payment${t.beh.recent===1?'':'s'} by this customer in the last 60 minutes.`);
+ out.push(m);
+ // 2 behaviour
+ const b=[];
+ if(f.night&&a.tc)b.push(`Night-time: ${pct(LIFT.night.share_legit)} of genuine transfers and cash-outs happen 00:00–08:00, against ${pct(LIFT.night.share_fraud)} of fraud.`);
+ if(f.drain&&a.tc)b.push(`Takes the whole balance: only ${pct(LIFT.drain.share_legit,2)} of genuine payments do this, against ${pct(LIFT.drain.share_fraud)} of fraud.`);
+ if(f.ghost&&a.tc)b.push(`Receiving account showed no balance before or after: ${pct(LIFT.ghost.share_legit,2)} of genuine payments, ${pct(LIFT.ghost.share_fraud)} of fraud.`);
+ if(f.large&&a.tc)b.push(`₹5 lakh or more: ${pct(LIFT.large.share_legit)} of genuine payments, ${pct(LIFT.large.share_fraud)} of fraud.`);
+ for(const s of a.sg)if(s.src!=='model')b.push(`${s.label}: ${s.detail}.`);
+ if(!b.length)b.push('Nothing unusual against the customer\'s normal pattern or the population.');
+ out.push(b);
+ // 3 investigation
+ const top=a.sg.filter(s=>s.w>0).slice(0,3);
+ const inv=[`Risk ${scoreTxt(a)}/100 (fraud probability ${(a.p*100).toFixed(a.p<0.01?2:1)}%). Pattern: ${a.typ}.`];
+ if(top.length)inv.push('Main drivers: '+top.map(s=>`${s.label.toLowerCase()} (+${Math.round(s.w*10)} pts)`).join(', ')+'.');
+ const calm=[];if(!f.newben)calm.push('the beneficiary is known');if(!f.night)calm.push('it is daytime');if(a.tc&&!f.drain)calm.push('the balance is not emptied');
+ if(calm.length&&a.score<50)inv.push('Reassuring: '+calm.join(', ')+'.');
+ out.push(inv);
+ // 4 decision
+ const d={allow:['Allow the payment. No action needed; it stays in routine monitoring.'],
+  verify:['Pause and ask for additional verification: OTP to the registered number plus an in-app confirmation of payee and amount.','If the customer confirms, release; if they deny or do not respond in 10 minutes, decline and block the session.'],
+  review:['Hold the payment and send it for manual review.','Call the customer on the registered number, freeze the beneficiary account pending checks, and block further debits until cleared.']}[a.dec].slice();
+ for(const p of a.pol)d.push('Policy rule: '+p+'.');
+ out.push(d);
+ out.push([a.dec==='allow'?'No incident raised. The report below is kept for audit.':'Incident report drafted for the fraud team (below).']);
+ return out;
+}
+
+function report(a,extra){
+ const t=a.t,n=agentNotes(a);
+ const id='INC-'+(t.day?('D'+pad(t.day)):'SIM')+pad(t.hour)+'-'+String(Math.abs(Math.round(t.amount*7+t.hour*131))%100000).padStart(5,'0');
+ const L=[];
+ L.push(`FRAUD INCIDENT REPORT  ${id}`,'',`Status: ${a.dec==='allow'?'No incident (audit record)':a.dec==='verify'?'Open, awaiting customer verification':'Open, payment held for manual review'}`,`Prepared by: Kavach reporting agent`,`Source: ${t.src==='sim'?'Payment simulator':'PaySim replay'}`,'');
+ L.push('1. Summary',`${ACT[a.dec]} recommended. ${a.typ}. Risk score ${scoreTxt(a)}/100.`,'');
+ L.push('2. Transaction',`Time: ${when(t)}`,`Type: ${TYPE[t.type]}`,`Amount: ${inr(t.amount)}`,`Sender: ${t.origName||t.orig} (balance ${inr(t.oldOrig)} → ${inr(t.newOrig)})`,`Beneficiary: ${t.destName||t.dest} (earlier payments received: ${t.destPrior})`,'');
+ L.push('3. Signals that raised the score');
+ if(a.sg.length)for(const s of a.sg)L.push(`- ${s.label} [${s.src}] ${s.w>=0?'+':''}${Math.round(s.w*10)} pts: ${s.detail}`);else L.push('- None');
+ L.push('','4. Behavioural findings',...n[1].map(x=>'- '+x),'','5. Recommended action',...n[3].map(x=>'- '+x),'');
+ L.push('6. Follow-up','- Confirm outcome with the customer and record it against this case.','- If fraud is confirmed: reverse or recall funds where possible, report the beneficiary account to its bank, and advise the customer to report at the national cyber-crime helpline 1930.','- File under the bank\'s fraud-reporting process.','');
+ if(extra)L.push('7. AI investigator narrative',extra,'');
+ if(t.isFraud!==undefined)L.push(`Ground truth (PaySim label): ${t.isFraud?'fraud':'genuine'}`,'');
+ L.push('Prototype output on synthetic data. Not a determination of fraud.');
+ return {id,text:L.join('\n')};
+}
+
+/* ---------- capabilities ---------- */
+let DL=null,SAMPLE=null;
+(async()=>{try{DL=await window.claude?.use?.('downloads')}catch(e){}try{SAMPLE=await window.claude?.use?.('sample')}catch(e){}refreshCaps();
+ try{const d=await window.claude?.use?.('desktop');const st=await d?.install?.state?.();const b=$('#install');
+  if(st==='available'){b.hidden=false;b.onclick=async()=>{try{await d.install.request()}catch(e){}}}
+  else if(st==='installed'&&d.install.open){b.hidden=false;b.textContent='Open app';b.onclick=()=>d.install.open()}}catch(e){}})();
+function refreshCaps(){for(const el of $$('[data-cap=dl]'))el.hidden=false;for(const el of $$('[data-cap=ai]'))el.hidden=!SAMPLE}
+async function save(name,text,btn){if(!DL){const u=URL.createObjectURL(new Blob([text],{type:name.endsWith('.csv')?'text/csv':'text/markdown'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return}const o=btn.textContent;try{await DL.save({filename:name,data:text});btn.textContent='Saved'}catch(e){btn.textContent=e?.code==='declined'?'Not saved':'Could not save'}setTimeout(()=>btn.textContent=o,2000)}
+async function copy(text,btn){const o=btn.textContent;try{await navigator.clipboard.writeText(text);btn.textContent='Copied'}catch(e){btn.textContent='Copy blocked'}setTimeout(()=>btn.textContent=o,1600)}
+
+/* ---------- case view (shared) ---------- */
+function caseHTML(a,rep,ai){
+ const n=agentNotes(a);const names=['Transaction monitoring agent','Behavioural analysis agent','Fraud investigation agent','Decision-support agent','Reporting agent'];
+ const maxw=Math.max(1,...a.sg.map(s=>Math.abs(s.w)));
+ return `<div class="verdict"><div class="big">${scoreTxt(a)}<small>/100</small></div><div><div class="act" style="color:var(--${a.dec==='review'?'mag':a.dec==='verify'?'amb':'ok'})">${ACT[a.dec]}</div><p class="muted" style="margin:4px 0 0">${esc(a.typ)}</p></div></div>
+ <div class="meter" aria-hidden="true"><div style="width:10%;background:var(--okt);border:1px solid var(--ok)"></div><div style="width:40%;background:var(--ambt);border:1px solid var(--ambf)"></div><div style="width:50%;background:var(--magt);border:1px solid var(--mag)"></div><span class="pin" style="left:${Math.max(.5,Math.min(99.5,a.p*100))}%"></span><div class="ticks"><span style="left:0;transform:none">0</span><span style="left:10%">10</span><span style="left:50%">50</span><span style="left:100%;transform:translateX(-100%)">100</span></div></div>
+ <h3>Score ledger</h3><div class="ledger">${a.sg.length?a.sg.map(s=>`<div class="r"><div><b>${esc(s.label)}</b> <span class="src">${s.src}</span><div class="small muted">${esc(s.detail)}</div></div><div class="w" style="width:${Math.max(6,Math.abs(s.w)/maxw*100)}%;background:var(--${s.src==='model'?'mag':'ambf'})"></div><div class="n score" style="text-align:right">+${Math.round(s.w*10)}</div></div>`).join(''):'<p class="muted small">No risk signals fired.</p>'}</div>
+ <p class="small muted" style="margin-top:6px">Starting point ${Math.round((a.tc?M.b:-12)*10)} pts; total ${Math.round(a.logit*10)} pts. 0 pts equals a 50% fraud probability.</p>
+ <div class="agents">${n.map((x,i)=>`<div class="agent" data-ag="${i}"><h3>${i+1}. ${names[i]}</h3><ul>${x.map(y=>`<li>${esc(y)}</li>`).join('')}</ul>${i===2?`<button class="chip" data-cap="ai" data-act="ai" ${SAMPLE?'':'hidden'}>Ask Claude to investigate</button><div class="ai" ${ai?'':'hidden'}>${esc(ai||'')}</div>`:''}</div>`).join('')}</div>
+ <h3 style="margin-top:16px">Incident report</h3>
+ <div class="bar"><button class="chip" data-act="copy">Copy report</button><button class="chip" data-act="dl" data-cap="dl">Download .md</button></div>
+ <pre class="report">${esc(rep.text)}</pre>`;
+}
+function wireCase(root,a,onAi){
+ let ai='';const rep=()=>report(a,ai);
+ root.querySelector('[data-act=copy]').onclick=e=>copy(rep().text,e.currentTarget);
+ root.querySelector('[data-act=dl]').onclick=e=>save(rep().id+'.md',rep().text,e.currentTarget);
+ const b=root.querySelector('[data-act=ai]');
+ if(b)b.onclick=async()=>{if(!SAMPLE)return;const box=root.querySelector('.ai');box.hidden=false;box.textContent='Thinking…';b.disabled=true;
+  const n=agentNotes(a);
+  const prompt=`You are the fraud investigation agent in a bank's payment-fraud system (a student prototype on PaySim synthetic data, amounts in INR). Write a concise investigator's narrative for this case in plain English: 4 to 6 sentences, then one line starting "Questions for the customer:" with two questions. Do not invent facts beyond the data. Case data:\n`+JSON.stringify({type:a.t.type,amount:a.t.amount,time:when(a.t),sender_balance_before:a.t.oldOrig,sender_balance_after:a.t.newOrig,beneficiary_prior_payments:a.t.destPrior,risk_score:a.score,probability:a.p,decision:ACT[a.dec],pattern:a.typ,signals:a.sg.map(s=>({signal:s.label,source:s.src,detail:s.detail,points:Math.round(s.w*10)})),policy_rules:a.pol,behaviour:n[1]});
+  try{const r=await SAMPLE(prompt,{modelTier:'quick',onText:({text})=>{box.textContent=text}});ai=r.text;box.textContent=ai;root.querySelector('pre.report').textContent=rep().text;onAi&&onAi(ai)}
+  catch(e){box.textContent=e?.code==='rate_limited'?'Claude is busy. Try again in a minute.':e?.code==='not_granted'?'Claude access was not granted for this page.':'Claude could not answer just now.';}
+  b.disabled=false};
+}
+const dlg=$('#case');
+function openCase(a){const rep=report(a);$('#caseBody').innerHTML=`<div class="bar"><h2 style="margin:0;flex:1">${esc(TYPE[a.t.type])} of ${esc(inr(a.t.amount))}</h2><button id="closeCase">Close</button></div>`+caseHTML(a,rep,a.ai);
+ wireCase($('#caseBody'),a,x=>a.ai=x);$('#closeCase').onclick=()=>dlg.close();dlg.showModal()}
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+
+/* ---------- MONITOR ---------- */
+let STREAM=[],pos=0,timer=null,alerts=[],seen=[],filter='all',shown=25;
+const C=S.cols;
+function fromRow(r,i){const o={};C.forEach((c,j)=>o[c]=r[j]);
+ return {src:'paysim',i,step:o.step,day:Math.floor(o.step/24)+1,hour:o.step%24,min:0,type:o.type,amount:o.amount,orig:o.orig,oldOrig:o.oldOrig,newOrig:o.newOrig,dest:o.dest,oldDest:o.oldDest,newDest:o.newDest,destPrior:o.destPrior,ghost:o.oldDest===0&&o.newDest===0,isFraud:o.isFraud}}
+function ingest(t){const a=assess(t);seen.push(a);if(a.dec!=='allow'||(t.isFraud&&a.dec==='allow'))alerts.push(a);return a}
+function tick(){const k=+$('#speed').value;for(let j=0;j<k&&pos<STREAM.length;j++)ingest(fromRow(STREAM[pos],pos++));if(pos>=STREAM.length)stop();renderMon()}
+function stop(){clearInterval(timer);timer=null;$('#play').textContent=pos>=STREAM.length?'Feed finished':'Play live feed'}
+$('#play').onclick=()=>{if(timer){stop();return}if(pos>=STREAM.length)return;timer=setInterval(tick,1000);$('#play').textContent='Pause'};
+$('#reset').onclick=()=>{stop();pos=0;alerts=alerts.filter(a=>a.t.src==='sim');seen=seen.filter(a=>a.t.src==='sim');boot()};
+$$('[data-f]').forEach(b=>b.onclick=()=>{filter=b.dataset.f;shown=25;$$('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderTable()});
+$('#q').oninput=()=>{shown=25;renderTable()};
+$('#more').onclick=()=>{shown+=25;renderTable()};
+function view(){const q=$('#q').value.trim().toLowerCase();
+ return alerts.filter(a=>filter==='all'?a.dec!=='allow':filter==='missed'?a.t.isFraud===1&&a.dec==='allow':filter==='sim'?a.t.src==='sim':a.dec===filter)
+  .filter(a=>!q||[a.t.orig,a.t.dest,a.t.origName,a.t.destName,String(Math.round(a.t.amount))].some(x=>x&&String(x).toLowerCase().includes(q))).slice().reverse()}
+function renderTable(){const v=view();const rows=v.slice(0,shown);
+ $('#alerts tbody').innerHTML=rows.map((a,i)=>`<tr data-k="${i}"><td class="nw">${esc(when(a.t))}</td><td>${esc(TYPE[a.t.type])}</td><td class="n">${esc(inr(a.t.amount))}</td><td><span class="nw">${esc(a.t.origName||a.t.orig)}</span> → <span class="nw">${esc(a.t.destName||a.t.dest)}</span></td><td class="n score">${scoreTxt(a)}</td><td><span class="tag t-${a.dec}">${ACT[a.dec]}</span></td><td class="reasons">${esc(a.sg.filter(s=>s.w>0).slice(0,3).map(s=>s.label).join(', ')||'Policy rule')}</td><td>${a.t.isFraud===undefined?'<span class="muted">Simulated</span>':a.t.isFraud?'<span class="lbl-f">Fraud</span>':'<span class="muted">Genuine</span>'}</td></tr>`).join('');
+ $$('#alerts tbody tr').forEach(tr=>tr.onclick=()=>openCase(rows[+tr.dataset.k]));
+ $('#empty').hidden=rows.length>0;$('#more').hidden=v.length<=shown;
+ $('#tblTitle').textContent=`Suspicious transactions (${v.length.toLocaleString('en-IN')})`}
+function renderMon(){
+ const ps=seen.filter(a=>a.t.src==='paysim');const fl=ps.filter(a=>a.dec!=='allow');
+ const fr=ps.filter(a=>a.t.isFraud);const caught=fr.filter(a=>a.dec!=='allow').length;
+ const held=ps.filter(a=>a.dec==='review').reduce((s,a)=>s+a.t.amount,0);
+ const fa=fl.filter(a=>!a.t.isFraud).length;
+ if(location.hash!=='#simulate'&&location.hash!=='#model')hero(`${fl.length.toLocaleString('en-IN')} of ${ps.length.toLocaleString('en-IN')} payments flagged; ${caught} of ${fr.length} frauds caught`,
+  `Five agents screen every payment from the PaySim replay as it arrives: they check it, compare it with normal behaviour, explain the risk, recommend an action and write the report.`,
+  [[ps.length.toLocaleString('en-IN'),'Payments screened'],[ps.filter(a=>a.dec==='verify').length,'Sent for verification','warm'],[ps.filter(a=>a.dec==='review').length,'Held for review','hot'],[big(held),'Value held'],[fr.length?pct(caught/fr.length):'–','Fraud caught'],[fa,'False alarms']]);
+ const last=seen.slice(-7).reverse();
+ $('#feed').innerHTML=last.map(a=>`<li><span class="dot d-${a.dec}"></span><span><b>${esc(inr(a.t.amount))}</b> <span class="muted">${esc(TYPE[a.t.type])}, ${esc(when(a.t))}</span></span><span class="tag t-${a.dec}">${a.dec==='allow'?'Allowed':a.dec==='verify'?'Verify':'Held'}</span></li>`).join('')||'<li class="muted">Waiting for payments</li>';
+ const cnt={allow:0,verify:0,review:0};seen.forEach(a=>cnt[a.dec]++);const tot=seen.length||1;
+ $('#mix').innerHTML=['allow','verify','review'].map(k=>`<div style="width:${cnt[k]/tot*100}%;background:var(--${k==='allow'?'blu':k==='verify'?'ambf':'mag'})" title="${ACT[k]}: ${cnt[k]}"></div>`).join('');
+ $('#mixLeg').innerHTML=['allow','verify','review'].map(k=>`<span><i style="background:var(--${k==='allow'?'blu':k==='verify'?'ambf':'mag'})"></i>${ACT[k]} ${cnt[k].toLocaleString('en-IN')} (${pct(cnt[k]/tot,0)})</span>`).join('');
+ const al=seen.filter(a=>a.dec!=='allow');const wc={};al.forEach(a=>a.sg.forEach(s=>{if(s.w>0)wc[s.k]=(wc[s.k]||0)+1}));
+ const ws=Object.entries(wc).sort((x,y)=>y[1]-x[1]).slice(0,7);
+ $('#why').innerHTML=ws.map(([k,v])=>`<div class="r"><span>${esc(SIGN[k].l)}</span><div class="track"><div class="fill" style="width:${v/al.length*100}%"></div></div><span class="v">${pct(v/al.length,0)}</span></div>`).join('')||'<p class="muted small">No alerts yet.</p>';
+ const ha=Array(24).fill(0),hs=Array(24).fill(0);seen.forEach(a=>{hs[a.t.hour]++;if(a.dec!=='allow')ha[a.t.hour]++});
+ hourChart($('#hourFig'),hs,ha,['Screened','Alerts']);
+ renderTable();
+}
+function hero(title,sub,k){$('#hero').innerHTML=`<h1>${esc(title)}</h1><p>${esc(sub)}</p>${k?`<div class="kpis">${k.map(([v,l,c])=>`<div class="kpi ${c||''}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>`:''}`}
+
+/* hour chart: two shares on one scale */
+const charts=new Map();
+function hourChart(box,a,b,names){charts.set(box,{a,b,names});draw(box);if(!box._ro){box._ro=new ResizeObserver(()=>draw(box));box._ro.observe(box)}}
+function draw(box){const d=charts.get(box);if(!d)return;const s=box.querySelector('svg'),tip=box.querySelector('.tip');const Wd=box.clientWidth,H=box.clientHeight;if(!Wd)return;
+ const ta=d.a.reduce((x,y)=>x+y,0)||1,tb=d.b.reduce((x,y)=>x+y,0)||1;const A=d.a.map(v=>v/ta),B=d.b.map(v=>v/tb);
+ const mx=Math.max(.05,...A,...B);const top=Math.ceil(mx*20)/20;const L=34,R=8,T=10,Bm=24;const pw=Wd-L-R,ph=H-T-Bm;const bw=pw/24;
+ const y=v=>T+ph-(v/top)*ph;let g='';
+ for(let k=0;k<=top+1e-9;k+=top/ (top>0.15?3:2)){g+=`<line x1="${L}" x2="${Wd-R}" y1="${y(k)}" y2="${y(k)}" stroke="var(--edge)"/><text x="${L-6}" y="${y(k)+4}" text-anchor="end">${Math.round(k*100)}%</text>`}
+ A.forEach((v,i)=>{g+=`<rect x="${L+i*bw+1}" y="${y(v)}" width="${Math.max(1,bw-2)}" height="${Math.max(0,T+ph-y(v))}" fill="var(--blu)" opacity=".75" rx="2"/>`});
+ g+=`<polyline fill="none" stroke="var(--mag)" stroke-width="2.5" points="${B.map((v,i)=>`${L+i*bw+bw/2},${y(v)}`).join(' ')}"/>`;
+ B.forEach((v,i)=>{g+=`<circle cx="${L+i*bw+bw/2}" cy="${y(v)}" r="${Wd<520?2.5:3.5}" fill="var(--mag)" stroke="var(--panel)" stroke-width="1.5"/>`});
+ const step=Wd<520?6:3;for(let i=0;i<24;i+=step)g+=`<text x="${L+i*bw+bw/2}" y="${H-6}" text-anchor="middle">${pad(i)}:00</text>`;
+ g+=`<rect x="${L}" y="${T}" width="${pw}" height="${ph}" fill="transparent" id="hit"/>`;
+ s.innerHTML=g;const hit=s.querySelector('#hit');
+ hit.onmousemove=e=>{const r=s.getBoundingClientRect();const i=Math.max(0,Math.min(23,Math.floor((e.clientX-r.left-L)/bw)));tip.style.opacity=1;tip.style.left=(L+i*bw+bw/2)+'px';tip.style.top=y(Math.max(A[i],B[i]))+'px';tip.textContent=`${pad(i)}:00  ${d.names[0]} ${pct(A[i])}  ${d.names[1]} ${pct(B[i])}`};
+ hit.onmouseleave=()=>tip.style.opacity=0}
+
+function csv(){const v=view();const h=['time','type','amount','sender','beneficiary','risk_score','action','pattern','signals','actual'];
+ const q=x=>'"'+String(x).replace(/"/g,'""')+'"';
+ const rows=v.map(a=>[when(a.t),a.t.type,a.t.amount.toFixed(2),a.t.origName||a.t.orig,a.t.destName||a.t.dest,a.score,ACT[a.dec],a.typ,a.sg.map(s=>s.label).join('; '),a.t.isFraud===undefined?'simulated':a.t.isFraud?'fraud':'genuine'].map(q).join(','));
+ return [h.join(','),...rows].join('\n')}
+$('#csv').dataset.cap='dl';$('#csv').hidden=true;$('#csv').onclick=e=>save('kavach-alerts.csv',csv(),e.currentTarget);
+
+function boot(){const n=Math.min(1100,STREAM.length);for(;pos<n;pos++)ingest(fromRow(STREAM[pos],pos));stop();renderMon()}
+
+/* ---------- SIMULATOR ---------- */
+const CUST=[
+ {id:'neha',name:'Neha Arora',acct:'XX4417',who:'Salaried, Noida',bal:184500,usual:6000,h0:9,h1:23,payees:['Rajesh Gupta (landlord)','Sunita Arora (mother)','FitZone Gym','Cash agent, Sector 62'],hist:[[-75,'Sunita Arora (mother)',5000],[-28,'FitZone Gym',2500],[-180,'Rajesh Gupta (landlord)',21000]]},
+ {id:'ramesh',name:'Ramesh Patel',acct:'XX9021',who:'Kirana store owner, Surat',bal:642000,usual:35000,h0:7,h1:22,payees:['Shree Wholesale','Amul distributor','Patel Transport','Cash agent, Varachha'],hist:[[-40,'Shree Wholesale',42000],[-240,'Amul distributor',31000]]},
+ {id:'kavya',name:'Kavya Iyer',acct:'XX3388',who:'Student, Pune',bal:18200,usual:450,h0:10,h1:24,payees:['Hostel canteen','Arjun (flatmate)','Metro card top-up','Cash agent, FC Road'],hist:[[-15,'Hostel canteen',180],[-95,'Arjun (flatmate)',600]]},
+ {id:'mohanty',name:'S. K. Mohanty',acct:'XX7755',who:'Retired teacher, Bhubaneswar',bal:980000,usual:12000,h0:8,h1:19,payees:['Pension top-up account','Apollo Pharmacy','Cash agent, Saheed Nagar'],hist:[[-300,'Apollo Pharmacy',1800]]}
+];
+let clock=10*60+30;const ST={};
+function resetCust(){for(const c of CUST)ST[c.id]={bal:c.bal,payees:[...c.payees],hist:c.hist.map(([m,p,a])=>({at:clock+m,p,a,isNew:false}))}}
+resetCust();
+const PRE=[
+ {n:'Rent payment',c:'neha',ty:'TRANSFER',tm:'10:30',p:'Rajesh Gupta (landlord)',a:22000},
+ {n:'3 AM account takeover',c:'neha',ty:'TRANSFER',tm:'03:12',p:'__new',np:'quickloan.help@okpay',a:'all',dev:1,city:1,cred:1,ghost:1},
+ {n:'Mule cash-out',c:'ramesh',ty:'CASH_OUT',tm:'01:40',p:'__new',np:'Cash agent, unknown outlet',a:'all',city:1},
+ {n:'Late but normal',c:'kavya',ty:'TRANSFER',tm:'01:05',p:'Arjun (flatmate)',a:300},
+ {n:'Big first payment',c:'mohanty',ty:'TRANSFER',tm:'11:20',p:'__new',np:'rohit.mohanty@okbank',a:250000},
+ {n:'Rapid-fire transfers',c:'kavya',ty:'TRANSFER',tm:'14:00',p:'__new',np:'gift.cards.deal@ybl',a:4900,rapid:1}
+];
+$('#presets').innerHTML=PRE.map((p,i)=>`<button class="chip" type="button" data-p="${i}">${esc(p.n)}</button>`).join('');
+const cs=$('#cust');cs.innerHTML=CUST.map(c=>`<option value="${c.id}">${esc(c.name)} (${esc(c.acct)})</option>`).join('');
+function cur(){return CUST.find(c=>c.id===cs.value)}
+function fillPayees(sel){const s=ST[cs.value];$('#payee').innerHTML=s.payees.map(p=>`<option>${esc(p)}</option>`).join('')+'<option value="__new">New beneficiary…</option>';if(sel)$('#payee').value=sel;togNew()}
+function togNew(){const n=$('#payee').value==='__new';$('#newWrap').hidden=!n;$('#ghostWrap').hidden=!n;if(!n)$('#c_ghost').checked=false}
+function prof(){const c=cur(),s=ST[c.id];$('#bal').textContent='Balance '+inr(s.bal);
+ $('#prof').innerHTML=`<b>${esc(c.who)}</b><br>Usual payment ${esc(inr(c.usual))}, active ${pad(c.h0)}:00–${pad(c.h1%24)}:00, ${s.payees.length} saved payees.<br><span class="muted">Last: ${s.hist.slice(-2).reverse().map(h=>esc(h.p)+' '+esc(inr(h.a))).join(', ')||'none'}</span>`}
+cs.onchange=()=>{fillPayees();prof()};$('#payee').onchange=togNew;
+function setTime(m){m=((m%1440)+1440)%1440;clock=m;$('#ptime').value=pad(Math.floor(m/60))+':'+pad(m%60)}
+function buildTx(){const c=cur(),s=ST[c.id];const [hh,mm]=$('#ptime').value.split(':').map(Number);const at=hh*60+mm;
+ const isNew=$('#payee').value==='__new';const dname=isNew?($('#newPayee').value.trim()||'Unknown beneficiary'):$('#payee').value;
+ const amt=parseFloat(String($('#amount').value).replace(/[,₹\s]/g,''));
+ const win=s.hist.filter(h=>h.at<=at&&h.at>at-60);const win15=s.hist.filter(h=>h.at<=at&&h.at>at-15&&h.isNew);
+ return {src:'sim',hour:hh,min:mm,at,type:$('#ptype').value,amount:amt,orig:c.acct,origName:c.name,oldOrig:s.bal,newOrig:Math.max(0,s.bal-amt),dest:dname,destName:dname,destPrior:isNew?0:3,ghost:isNew&&$('#c_ghost').checked,
+  beh:{usual:c.usual,h0:c.h0,h1:c.h1,recent:win.length+1,recentNew:win15.length+(isNew?1:0),dev:$('#c_dev').checked,city:$('#c_city').checked,cred:$('#c_cred').checked}}}
+let simA=null,animT=[];
+$('#pay').onsubmit=e=>{e.preventDefault();const t=buildTx();const err=$('#perr');
+ if(!(t.amount>0)){err.textContent='Enter an amount greater than zero.';return}
+ if(t.amount>t.oldOrig){err.textContent=`Amount is more than the available balance of ${inr(t.oldOrig)}.`;return}
+ err.textContent='';runSim(assess(t),true)};
+function runSim(a,animate){simA=a;const c=cur(),s=ST[c.id];
+ if(animate){s.hist.push({at:a.t.at,p:a.t.destName,a:a.t.amount,isNew:a.t.destPrior===0});alerts.push(a);seen.push(a);
+  if(a.dec==='allow'){s.bal-=a.t.amount;if(a.t.destPrior===0&&!s.payees.includes(a.t.destName))s.payees.push(a.t.destName)}
+  setTime(a.t.at+2);fillPayees($('#payee').value==='__new'?'__new':$('#payee').value);prof();renderMon()}
+ const out=$('#simOut');out.innerHTML=`<h2>${esc(TYPE[a.t.type])} of ${esc(inr(a.t.amount))} to ${esc(a.t.destName)}</h2>`+caseHTML(a,report(a));
+ wireCase(out,a);
+ if(a.dec!=='allow'&&animate){const bx=document.createElement('div');bx.className='bar';bx.style.marginTop='10px';
+  bx.innerHTML=a.dec==='verify'?'<button class="chip" data-o="ok">Customer verified: release</button><button class="chip" data-o="no">Customer denied: decline</button>':'<button class="chip" data-o="ok">Reviewed, genuine: release</button><button class="chip" data-o="no">Confirm fraud: block</button>';
+  out.querySelector('.agents').after(bx);
+  bx.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.o==='ok'){s.bal-=a.t.amount;if(a.t.destPrior===0&&!s.payees.includes(a.t.destName))s.payees.push(a.t.destName);bx.innerHTML='<span class="tag t-allow">Released, balance updated</span>'}else bx.innerHTML='<span class="tag t-review">Blocked; beneficiary flagged</span>';fillPayees();prof()})}
+ animT.forEach(clearTimeout);animT=[];const st=$$('#route li'),ag=out.querySelectorAll('.agent');
+ const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches||!animate;
+ st.forEach(l=>l.className=reduce?'done':'');ag.forEach(x=>x.hidden=!reduce);
+ if(!reduce)st.forEach((l,i)=>{animT.push(setTimeout(()=>{l.className='work'},i*420),setTimeout(()=>{l.className='done';ag[i].hidden=false},i*420+360))});
+}
+$('#presets').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=PRE[+b.dataset.p];cs.value=p.c;fillPayees();
+ $('#ptype').value=p.ty;$('#ptime').value=p.tm;$('#payee').value=p.p;togNew();if(p.np)$('#newPayee').value=p.np;
+ $('#amount').value=p.a==='all'?ST[p.c].bal:p.a;$('#c_dev').checked=!!p.dev;$('#c_city').checked=!!p.city;$('#c_cred').checked=!!p.cred;$('#c_ghost').checked=!!p.ghost;prof();
+ if(p.rapid){const s=ST[p.c];const [hh,mm]=p.tm.split(':').map(Number);const at=hh*60+mm;s.hist.push({at:at-9,p:'gift.cards.deal@ybl',a:4900,isNew:true},{at:at-5,p:'cards.offer2@ybl',a:4900,isNew:true});prof()}
+ $('#pay').requestSubmit()};
+
+/* ---------- MODEL view ---------- */
+function renderModel(){
+ const L=S.model.lift.filter(l=>l.sig!=='transfer').sort((a,b)=>(b.share_fraud-b.share_legit)-(a.share_fraud-a.share_legit));
+ $('#dumb').innerHTML=L.map(l=>{const f=l.share_fraud*100,g=l.share_legit*100;return `<div class="r"><span><b>${esc(SIGN[l.sig].l)}</b><br><span class="muted">Fraud ${pct(l.share_fraud,0)}, genuine ${pct(l.share_legit,l.share_legit<.01?2:0)}</span></span><div class="tr"><span class="ln" style="left:${Math.min(f,g)}%;width:${Math.abs(f-g)}%"></span><span class="pt" style="left:${g}%;background:var(--blu)" title="Genuine ${pct(l.share_legit,2)}"></span><span class="pt" style="left:${f}%;background:var(--mag)" title="Fraud ${pct(l.share_fraud,1)}"></span></div></div>`}).join('');
+ hourChart($('#hourFig2'),S.hourly.legit,S.hourly.fraud,['Genuine','Fraud']);
+ const def={transfer:'Type is TRANSFER (vs CASH_OUT)',drain:'Amount within 1% of the sender\'s balance',night:'Hour 00–07',ghost:'Beneficiary balance 0 before and after',newben:'Beneficiary never paid before',large:'Amount ≥ 5,00,000'};
+ $('#wt tbody').innerHTML=M.cols.map((c,i)=>`<tr><td><b>${esc(SIGN[c].l)}</b></td><td class="small">${esc(def[c])}</td><td class="n score">${M.coef[i]>=0?'+':''}${Math.round(M.coef[i]*10)}</td><td class="n">${pct(LIFT[c].fraud_rate_when_on,1)}</td></tr>`).join('')+
+  `<tr><td colspan="2" class="small muted">Starting point (no signals)</td><td class="n score">${Math.round(M.b*10)}</td><td></td></tr>`+
+  Object.entries(BW).map(([k,w])=>`<tr><td><b>${esc(SIGN[k].l)}</b></td><td class="small muted">Simulator only, set weight</td><td class="n score">+${Math.round(w*10)}</td><td class="n muted">n/a</td></tr>`).join('');
+ $('#thr tbody').innerHTML=M.th.map(r=>`<tr><td class="n">${Math.round(r.th*100)}</td><td class="n">${r.tp.toLocaleString('en-IN')}</td><td class="n">${r.fn.toLocaleString('en-IN')}</td><td class="n">${r.fp.toLocaleString('en-IN')}</td><td class="n">${pct(r.prec)}</td><td class="n">${pct(r.rec)}</td></tr>`).join('');
+ const nd=S.model.no_drain;
+ $('#honest').innerHTML=`<h3>Read these results with care</h3><p class="small">On the test set the model scores AUC ${M.auc.toFixed(3)}. That is too good for real life: almost every PaySim fraud empties the account exactly, because the simulator was built that way. Real fraudsters vary amounts.</p><p class="small" style="margin:0">Drop that one signal and AUC falls to ${nd.auc.toFixed(3)}, catching ${pct(nd.th[0].rec)} of fraud at the same threshold. That figure is the more honest guide to how these ideas would carry to a real bank.</p>`;
+ $('#types tbody').innerHTML=S.bytype.slice().sort((a,b)=>b.fraud-a.fraud||b.n-a.n).map(r=>`<tr><td>${esc(TYPE[r.type])}</td><td class="n">${r.n.toLocaleString('en-IN')}</td><td class="n">${r.fraud.toLocaleString('en-IN')}</td><td class="n">${esc(inr(r.median_amt))}</td></tr>`).join('');
+}
+
+/* ---------- routing ---------- */
+function route(){const v=(location.hash||'#monitor').slice(1);const ok=['monitor','simulate','model'].includes(v)?v:'monitor';
+ $$('.view').forEach(s=>s.hidden=s.id!=='v-'+ok); $$('nav.tabs a').forEach(a=>{if(a.dataset.v===ok)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ if(ok==='monitor')renderMon();
+ if(ok==='simulate'){hero('Send a payment and watch five agents assess it','Pick a customer, set the payee, amount, time and session signals, then press Pay. Scenarios load common fraud cases in one tap.');if(!simA){$('#presets [data-p="1"]').click()}}
+ if(ok==='model'){hero(`Six signals catch ${pct(M.th[0].rec)} of PaySim fraud on unseen data`,`Logistic regression trained on ${S.model.test.train_n.toLocaleString('en-IN')} transfers and cash-outs, tested on the next ${S.model.test.n.toLocaleString('en-IN')} (${S.model.test.fraud.toLocaleString('en-IN')} frauds).`,
+  [[M.auc.toFixed(3),'AUC, test set'],[pct(M.th[0].prec),'Precision at 10','warm'],[pct(M.th[0].rec),'Recall at 10','hot'],[M.th[0].fp,'False alarms at 10'],[S.model.no_drain.auc.toFixed(3),'AUC without the drain signal']]);renderModel()}
+ for(const k of charts.keys())draw(k)}
+addEventListener('hashchange',route);
+
+hero('Loading payment data…','Reading the PaySim replay sample.');
+fetch('stream.json').then(r=>r.json()).then(d=>{STREAM=d;resetCust();fillPayees();prof();boot();route();refreshCaps()})
+ .catch(()=>{hero('Payment data did not load','Reload the page. The simulator and model views still work.');fillPayees();prof();route()});
+}
+</script>
+</body>
+</html>
