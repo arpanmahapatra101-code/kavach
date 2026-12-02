@@ -51,6 +51,13 @@ nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .kpi.hot b{color:#ff8db5}.kpi.warm b{color:#ffd27a}
 main{padding-block:24px 48px}
 .view[hidden]{display:none}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.upl{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;font-size:14px;font-weight:600;border-radius:99px;margin:0;cursor:pointer;background:var(--band);color:#fff}
+.upl:focus-within{outline:3px solid var(--mag);outline-offset:2px}
+.srcp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center}
+.srcp details{grid-column:1/-1;font-size:14px}
+.srcp code{font-size:13px}
+@media(max-width:700px){.srcp{grid-template-columns:minmax(0,1fr)}}
 .grid2{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:22px;align-items:start}
 .panel{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:16px}
 .panel+.panel{margin-top:18px}
@@ -182,6 +189,12 @@ footer{border-top:1px solid var(--edge);padding-block:18px 30px;font-size:14px;c
 <main class="wrap">
  <!-- MONITOR -->
  <section class="view" id="v-monitor">
+  <div class="panel srcp" style="margin-bottom:18px">
+   <p class="small" id="srcNote" style="margin:0"></p>
+   <div class="bar" style="margin:0"><label class="upl" for="file">Upload CSV or Excel<input type="file" id="file" class="vh" accept=".csv,.xlsx,.xls,text/csv"></label><button class="chip" id="tmpl" data-cap="dl">Download sample file</button><button class="chip" id="useSample" hidden>Back to sample data</button></div>
+   <p class="err" id="ferr" role="alert" style="margin:0;grid-column:1/-1"></p>
+   <details><summary>File format</summary><p style="margin:8px 0 4px">One row per transaction with these column headers (PaySim's format; the order doesn't matter): <code>step</code> (hour number, used for time of day), <code>type</code> (TRANSFER, CASH_OUT, PAYMENT, CASH_IN or DEBIT), <code>amount</code>, <code>nameOrig</code>, <code>oldbalanceOrg</code>, <code>newbalanceOrig</code>, <code>nameDest</code>, <code>oldbalanceDest</code>, <code>newbalanceDest</code>. Optional: <code>isFraud</code> (1 or 0) to measure fraud caught and false alarms.</p><p class="muted" style="margin:0">Up to 200,000 rows; the first sheet of an Excel file is used. The file is read in your browser and is not uploaded anywhere. The full 6.3-million-row PaySim CSV is too large: use a slice of it.</p></details>
+  </div>
   <div class="grid2">
    <div>
     <div class="panel">
@@ -425,7 +438,7 @@ function report(a,extra){
  const t=a.t,n=agentNotes(a);
  const id='INC-'+(t.day?('D'+pad(t.day)):'SIM')+pad(t.hour)+'-'+String(Math.abs(Math.round(t.amount*7+t.hour*131))%100000).padStart(5,'0');
  const L=[];
- L.push(`FRAUD INCIDENT REPORT  ${id}`,'',`Status: ${a.dec==='allow'?'No incident (audit record)':a.dec==='verify'?'Open, awaiting customer verification':'Open, payment held for manual review'}`,`Prepared by: Kavach reporting agent`,`Source: ${t.src==='sim'?'Payment simulator':'PaySim replay'}`,'');
+ L.push(`FRAUD INCIDENT REPORT  ${id}`,'',`Status: ${a.dec==='allow'?'No incident (audit record)':a.dec==='verify'?'Open, awaiting customer verification':'Open, payment held for manual review'}`,`Prepared by: Kavach reporting agent`,`Source: ${t.src==='sim'?'Payment simulator':t.src==='upload'?'Uploaded file '+SRCNAME:'PaySim replay'}`,'');
  L.push('1. Summary',`${ACT[a.dec]} recommended. ${a.typ}. Risk score ${scoreTxt(a)}/100.`,'');
  L.push('2. Transaction',`Time: ${when(t)}`,`Type: ${TYPE[t.type]}`,`Amount: ${inr(t.amount)}`,`Sender: ${t.origName||t.orig} (balance ${inr(t.oldOrig)} → ${inr(t.newOrig)})`,`Beneficiary: ${t.destName||t.dest} (earlier payments received: ${t.destPrior})`,'');
  L.push('3. Signals that raised the score');
@@ -479,10 +492,10 @@ function openCase(a){const rep=report(a);$('#caseBody').innerHTML=`<div class="b
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 
 /* ---------- MONITOR ---------- */
-let STREAM=[],pos=0,timer=null,alerts=[],seen=[],filter='all',shown=25;
+let SRC='sample',SRCNAME='',SAMPLEROWS=[],STREAM=[],pos=0,timer=null,alerts=[],seen=[],filter='all',shown=25;
 const C=S.cols;
 function fromRow(r,i){const o={};C.forEach((c,j)=>o[c]=r[j]);
- return {src:'paysim',i,step:o.step,day:Math.floor(o.step/24)+1,hour:o.step%24,min:0,type:o.type,amount:o.amount,orig:o.orig,oldOrig:o.oldOrig,newOrig:o.newOrig,dest:o.dest,oldDest:o.oldDest,newDest:o.newDest,destPrior:o.destPrior,ghost:o.oldDest===0&&o.newDest===0,isFraud:o.isFraud}}
+ return {src:SRC==='upload'?'upload':'paysim',i,step:o.step,day:Math.floor(o.step/24)+1,hour:o.step%24,min:0,type:o.type,amount:o.amount,orig:o.orig,oldOrig:o.oldOrig,newOrig:o.newOrig,dest:o.dest,oldDest:o.oldDest,newDest:o.newDest,destPrior:o.destPrior,ghost:o.oldDest===0&&o.newDest===0,isFraud:o.isFraud===null?undefined:o.isFraud}}
 function ingest(t){const a=assess(t);seen.push(a);if(a.dec!=='allow'||(t.isFraud&&a.dec==='allow'))alerts.push(a);return a}
 function tick(){const k=+$('#speed').value;for(let j=0;j<k&&pos<STREAM.length;j++)ingest(fromRow(STREAM[pos],pos++));if(pos>=STREAM.length)stop();renderMon()}
 function stop(){clearInterval(timer);timer=null;$('#play').textContent=pos>=STREAM.length?'Feed finished':'Play live feed'}
@@ -495,18 +508,18 @@ function view(){const q=$('#q').value.trim().toLowerCase();
  return alerts.filter(a=>filter==='all'?a.dec!=='allow':filter==='missed'?a.t.isFraud===1&&a.dec==='allow':filter==='sim'?a.t.src==='sim':a.dec===filter)
   .filter(a=>!q||[a.t.orig,a.t.dest,a.t.origName,a.t.destName,String(Math.round(a.t.amount))].some(x=>x&&String(x).toLowerCase().includes(q))).slice().reverse()}
 function renderTable(){const v=view();const rows=v.slice(0,shown);
- $('#alerts tbody').innerHTML=rows.map((a,i)=>`<tr data-k="${i}"><td class="nw">${esc(when(a.t))}</td><td>${esc(TYPE[a.t.type])}</td><td class="n">${esc(inr(a.t.amount))}</td><td><span class="nw">${esc(a.t.origName||a.t.orig)}</span> → <span class="nw">${esc(a.t.destName||a.t.dest)}</span></td><td class="n score">${scoreTxt(a)}</td><td><span class="tag t-${a.dec}">${ACT[a.dec]}</span></td><td class="reasons">${esc(a.sg.filter(s=>s.w>0).slice(0,3).map(s=>s.label).join(', ')||'Policy rule')}</td><td>${a.t.isFraud===undefined?'<span class="muted">Simulated</span>':a.t.isFraud?'<span class="lbl-f">Fraud</span>':'<span class="muted">Genuine</span>'}</td></tr>`).join('');
+ $('#alerts tbody').innerHTML=rows.map((a,i)=>`<tr data-k="${i}"><td class="nw">${esc(when(a.t))}</td><td>${esc(TYPE[a.t.type])}</td><td class="n">${esc(inr(a.t.amount))}</td><td><span class="nw">${esc(a.t.origName||a.t.orig)}</span> → <span class="nw">${esc(a.t.destName||a.t.dest)}</span></td><td class="n score">${scoreTxt(a)}</td><td><span class="tag t-${a.dec}">${ACT[a.dec]}</span></td><td class="reasons">${esc(a.sg.filter(s=>s.w>0).slice(0,3).map(s=>s.label).join(', ')||'Policy rule')}</td><td>${a.t.isFraud===undefined?(a.t.src==='sim'?'<span class="muted">Simulated</span>':'<span class="muted">No label</span>'):a.t.isFraud?'<span class="lbl-f">Fraud</span>':'<span class="muted">Genuine</span>'}</td></tr>`).join('');
  $$('#alerts tbody tr').forEach(tr=>tr.onclick=()=>openCase(rows[+tr.dataset.k]));
  $('#empty').hidden=rows.length>0;$('#more').hidden=v.length<=shown;
  $('#tblTitle').textContent=`Suspicious transactions (${v.length.toLocaleString('en-IN')})`}
 function renderMon(){
- const ps=seen.filter(a=>a.t.src==='paysim');const fl=ps.filter(a=>a.dec!=='allow');
+ const ps=seen.filter(a=>a.t.src!=='sim');const lab=ps.some(a=>a.t.isFraud!==undefined);const fl=ps.filter(a=>a.dec!=='allow');
  const fr=ps.filter(a=>a.t.isFraud);const caught=fr.filter(a=>a.dec!=='allow').length;
  const held=ps.filter(a=>a.dec==='review').reduce((s,a)=>s+a.t.amount,0);
  const fa=fl.filter(a=>!a.t.isFraud).length;
- if(location.hash!=='#simulate'&&location.hash!=='#model')hero(`${fl.length.toLocaleString('en-IN')} of ${ps.length.toLocaleString('en-IN')} payments flagged; ${caught} of ${fr.length} frauds caught`,
-  `Five agents screen every payment from the PaySim replay as it arrives: they check it, compare it with normal behaviour, explain the risk, recommend an action and write the report.`,
-  [[ps.length.toLocaleString('en-IN'),'Payments screened'],[ps.filter(a=>a.dec==='verify').length,'Sent for verification','warm'],[ps.filter(a=>a.dec==='review').length,'Held for review','hot'],[big(held),'Value held'],[fr.length?pct(caught/fr.length):'–','Fraud caught'],[fa,'False alarms']]);
+ if(location.hash!=='#simulate'&&location.hash!=='#model')hero(`${fl.length.toLocaleString('en-IN')} of ${ps.length.toLocaleString('en-IN')} payments flagged`+(lab?`; ${caught} of ${fr.length} frauds caught`:''),
+  `Five agents screen every payment from ${SRC==='upload'?'your file':'the PaySim replay'} as it arrives: they check it, compare it with normal behaviour, explain the risk, recommend an action and write the report.`,
+  [[ps.length.toLocaleString('en-IN'),'Payments screened'],[ps.filter(a=>a.dec==='verify').length,'Sent for verification','warm'],[ps.filter(a=>a.dec==='review').length,'Held for review','hot'],[big(held),'Value held'],[lab&&fr.length?pct(caught/fr.length):'–',lab?'Fraud caught':'Fraud caught (needs labels)'],[lab?fa:'–','False alarms']]);
  const last=seen.slice(-7).reverse();
  $('#feed').innerHTML=last.map(a=>`<li><span class="dot d-${a.dec}"></span><span><b>${esc(inr(a.t.amount))}</b> <span class="muted">${esc(TYPE[a.t.type])}, ${esc(when(a.t))}</span></span><span class="tag t-${a.dec}">${a.dec==='allow'?'Allowed':a.dec==='verify'?'Verify':'Held'}</span></li>`).join('')||'<li class="muted">Waiting for payments</li>';
  const cnt={allow:0,verify:0,review:0};seen.forEach(a=>cnt[a.dec]++);const tot=seen.length||1;
@@ -544,7 +557,48 @@ function csv(){const v=view();const h=['time','type','amount','sender','benefici
  return [h.join(','),...rows].join('\n')}
 $('#csv').dataset.cap='dl';$('#csv').hidden=true;$('#csv').onclick=e=>save('kavach-alerts.csv',csv(),e.currentTarget);
 
-function boot(){const n=Math.min(1100,STREAM.length);for(;pos<n;pos++)ingest(fromRow(STREAM[pos],pos));stop();renderMon()}
+function boot(){const n=SRC==='upload'?STREAM.length:Math.min(1100,STREAM.length);srcNote();for(;pos<n;pos++)ingest(fromRow(STREAM[pos],pos));stop();renderMon()}
+
+
+/* ---------- upload your own file ---------- */
+function srcNote(){const n=STREAM.length.toLocaleString('en-IN');
+ $('#srcNote').innerHTML=SRC==='upload'?`<b>Data: ${esc(SRCNAME)}</b>, ${n} payments${UPINFO.skipped?`, ${UPINFO.skipped.toLocaleString('en-IN')} rows skipped`:''}${UPINFO.capped?' (first 200,000 rows only)':''}. ${UPINFO.labelled?'Includes fraud labels.':'No isFraud column, so fraud caught and false alarms are not measured.'}`
+  :`<b>Data: PaySim sample</b>, ${n} payments with fraud over-sampled to about 9%. Upload your own transactions to screen them instead.`;
+ $('#useSample').hidden=SRC!=='upload'}
+let UPINFO={};
+function parseCSV(t){const R=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
+ if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+ else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.length>1||row[0]!=='')R.push(row);row=[]}else f+=c}
+ if(f!==''||row.length){row.push(f);R.push(row)}return R}
+const NEED={step:'step',type:'type',amount:'amount',nameorig:'nameOrig',oldbalanceorg:'oldbalanceOrg',newbalanceorig:'newbalanceOrig',namedest:'nameDest',oldbalancedest:'oldbalanceDest',newbalancedest:'newbalanceDest'};
+function toStream(rows){if(!rows.length)throw new Error('The file is empty.');
+ const h=rows[0].map(x=>String(x).trim().toLowerCase().replace(/[\s_]/g,'')).map(x=>x==='oldbalanceorig'?'oldbalanceorg':x);
+ const ix={};h.forEach((x,i)=>{if(!(x in ix))ix[x]=i});
+ const miss=Object.keys(NEED).filter(k=>!(k in ix));
+ if(miss.length)throw new Error(`Missing column${miss.length>1?'s':''}: ${miss.map(k=>NEED[k]).join(', ')}. Open "File format" to see what's needed.`);
+ const lab='isfraud' in ix;const num=v=>typeof v==='number'?v:parseFloat(String(v).replace(/[,₹\s]/g,''));
+ let out=[],skipped=0,capped=false;
+ for(let r=1;r<rows.length;r++){const x=rows[r];if(out.length>=200000){capped=true;break}
+  const ty=String(x[ix.type]??'').trim().toUpperCase().replace(/[-\s]/g,'_');
+  const v=[num(x[ix.step]),ty,num(x[ix.amount]),String(x[ix.nameorig]??'').trim(),num(x[ix.oldbalanceorg]),num(x[ix.newbalanceorig]),String(x[ix.namedest]??'').trim(),num(x[ix.oldbalancedest]),num(x[ix.newbalancedest])];
+  if(!TYPE[ty]||[0,2,4,5,7,8].some(j=>!isFinite(v[j]))||v[2]<0){skipped++;continue}
+  v[0]=Math.max(0,Math.round(v[0]));const fl=lab?(num(x[ix.isfraud])>0?1:0):null;out.push({v,fl,o:r})}
+ if(!out.length)throw new Error('No usable rows: check that type and the amount and balance columns hold valid values.');
+ out.sort((a,b)=>a.v[0]-b.v[0]||a.o-b.o);const seenD=new Map();
+ const st=out.map(({v,fl})=>{const k=v[6];const dp=seenD.get(k)||0;seenD.set(k,dp+1);return [...v,dp,fl]});
+ return {st,skipped,capped,labelled:lab}}
+function loadXLSX(){return new Promise((ok,no)=>{if(window.XLSX)return ok(window.XLSX);const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>ok(window.XLSX);sc.onerror=()=>no(new Error('Could not load the Excel reader. Save the sheet as CSV and upload that instead.'));document.head.append(sc)})}
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const er=$('#ferr');er.textContent='';
+ if(f.size>80e6){er.textContent=`${f.name} is ${(f.size/1e6).toFixed(0)} MB. Use a file under 80 MB (about 200,000 rows).`;return}
+ $('#srcNote').textContent=`Reading ${f.name}…`;
+ try{let rows;if(/\.xlsx?$/i.test(f.name)){const X=await loadXLSX();const wb=X.read(await f.arrayBuffer(),{type:'array'});rows=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''})}
+  else rows=parseCSV(await f.text());
+  const r=toStream(rows);stop();if(SRC!=='upload')SAMPLEROWS=STREAM;SRC='upload';SRCNAME=f.name;UPINFO=r;STREAM=r.st;pos=0;
+  alerts=alerts.filter(a=>a.t.src==='sim');seen=seen.filter(a=>a.t.src==='sim');shown=25;boot()}
+ catch(x){er.textContent=x.message||'That file could not be read.';srcNote()}};
+$('#useSample').onclick=()=>{stop();SRC='sample';SRCNAME='';STREAM=SAMPLEROWS;pos=0;alerts=alerts.filter(a=>a.t.src==='sim');seen=seen.filter(a=>a.t.src==='sim');$('#ferr').textContent='';boot()};
+$('#tmpl').onclick=e=>{const src=SRC==='upload'?SAMPLEROWS:STREAM;const head='step,type,amount,nameOrig,oldbalanceOrg,newbalanceOrig,nameDest,oldbalanceDest,newbalanceDest,isFraud';
+ save('kavach-sample-transactions.csv',[head,...src.slice(0,500).map(r=>[r[0],r[1],r[2],r[3],r[4],r[5],r[6],r[7],r[8],r[10]].join(','))].join('\n'),e.currentTarget)};
 
 /* ---------- SIMULATOR ---------- */
 const CUST=[
